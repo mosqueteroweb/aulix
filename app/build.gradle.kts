@@ -61,13 +61,21 @@ android {
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            // Sin clave local el APK de release sale sin firmar (así lo compila F-Droid)
+            signingConfig = signingConfigs.findByName("release")
+            // Compilación reproducible: sin el commit de git dentro del APK
+            vcsInfo.include = false
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
         }
+    }
+    // F-Droid no admite el bloque cifrado de dependencias que Google añade a la firma
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

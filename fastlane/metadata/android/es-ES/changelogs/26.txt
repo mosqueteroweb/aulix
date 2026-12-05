@@ -1,0 +1,1 @@
+Compilación reproducible, preparada para el catálogo oficial de F-Droid. Sin cambios visibles.
