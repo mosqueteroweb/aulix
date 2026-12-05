@@ -8,7 +8,7 @@
 #   También se pueden pasar como variables de entorno.
 #
 # Uso:
-#   ./scripts/send-apk-telegram.sh                      -> envía app/build/outputs/apk/debug/aulix-*-debug.apk
+#   ./scripts/send-apk-telegram.sh                      -> envía el APK de release más reciente (o el de depuración si no hay)
 #   ./scripts/send-apk-telegram.sh ruta.apk             -> envía ese APK
 #   ./scripts/send-apk-telegram.sh -m "resumen" [apk]   -> añade un resumen de cambios al mensaje
 #   ./scripts/send-apk-telegram.sh --chat-id            -> muestra los chat id que han escrito al bot
@@ -52,16 +52,18 @@ fi
 
 APK="${1:-}"
 if [[ -z "$APK" ]]; then
-  APK=$(ls -t "$ROOT"/app/build/outputs/apk/debug/aulix-*-debug.apk 2>/dev/null | head -1 || true)
+  # El de release (firmado, el mismo que F-Droid); si no hay, el de depuración
+  APK=$(ls -t "$ROOT"/app/build/outputs/apk/release/aulix-*-release.apk 2>/dev/null | head -1 || true)
+  [[ -n "$APK" ]] || APK=$(ls -t "$ROOT"/app/build/outputs/apk/debug/aulix-*-debug.apk 2>/dev/null | head -1 || true)
 fi
 if [[ -z "$APK" || ! -f "$APK" ]]; then
-  echo "No hay APK. Compila antes con ./gradlew assembleDebug" >&2
+  echo "No hay APK. Compila antes con ./gradlew assembleRelease" >&2
   exit 1
 fi
 
 BRANCH=$(git -C "$ROOT" rev-parse --abbrev-ref HEAD)
 COMMIT=$(git -C "$ROOT" log -1 --format='%h %s')
-VERSION=$(basename "$APK" | sed -E 's/^aulix-(.*)-debug\.apk$/\1/')
+VERSION=$(basename "$APK" | sed -E 's/^aulix-(.*)-(debug|release)\.apk$/\1/')
 CAPTION="📦 Aulix $VERSION"
 if [[ -n "$SUMMARY" ]]; then
   CAPTION="$CAPTION
