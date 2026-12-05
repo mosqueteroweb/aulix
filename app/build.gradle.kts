@@ -15,6 +15,15 @@ val appVersionName = listOf("VERSION_MAJOR", "VERSION_MINOR", "VERSION_PATCH")
     .joinToString(".") { versionProps.getProperty(it) }
 val appVersionCode = versionProps.getProperty("VERSION_CODE").toInt()
 
+// Firma: ~/.config/aulix/signing.properties (la crea scripts/setup-signing.sh, fuera del repositorio).
+// Sin ella, la release se firma con la clave de depuración (solo sirve para pruebas).
+val signingProps = Properties().apply {
+    val local = File(System.getProperty("user.home"), ".config/aulix/signing.properties")
+    if (local.exists()) local.inputStream().use { load(it) }
+}
+fun signingValue(name: String): String? =
+    System.getenv(name)?.takeIf { it.isNotBlank() } ?: signingProps.getProperty(name)
+
 android {
     namespace = "com.seguimiento.clases"
     compileSdk = 34
@@ -39,8 +48,20 @@ android {
         getByName("androidTest").assets.srcDir("$projectDir/schemas")
     }
 
+    signingConfigs {
+        signingValue("KEYSTORE_PATH")?.let { path ->
+            create("release") {
+                storeFile = file(path)
+                storePassword = signingValue("KEYSTORE_PASSWORD")
+                keyAlias = signingValue("KEY_ALIAS")
+                keyPassword = signingValue("KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

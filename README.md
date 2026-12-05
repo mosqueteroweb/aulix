@@ -1,5 +1,7 @@
 # aulix
 
+**Autor: Mosqueteroweb.** Licencia [GPLv3](LICENSE).
+
 App Android, sin conexión, para el seguimiento de clases: lo visto en cada sesión, ideas para las siguientes y horario semanal. La especificación está en `# App Android para el seguimiento de clases.md`.
 
 ## Cada curso, de cero
@@ -15,6 +17,12 @@ Ajustes → **Exportar registro en PDF** genera un documento con todo lo visto e
 - **Automática:** cada 2 semanas en `Descargas/Aulix`, conservando solo las 3 más recientes (Android 10 o posterior). En Ajustes se ve la fecha de la última y hay un botón para hacerla al momento.
 - **Manual:** Ajustes → Exportar, al archivo que elijas. Estas no se borran nunca.
 
+## Instalar
+
+Desde F-Droid: añade el repositorio de Mosqueteroweb, `https://mosqueteroweb.github.io/fdroid/repo` ([cómo](https://github.com/mosqueteroweb/fdroid)), e instala Aulix. Las actualizaciones llegan solas. Android 8.0 o superior.
+
+Si tenías una versión anterior a la 1.2.0 instalada a mano, está firmada con otra clave: exporta la copia de seguridad (Ajustes → Exportar), desinstala, instala desde F-Droid y restaura la copia.
+
 ## Compilar
 
 Requiere JDK 17 y el SDK de Android (plataforma 34). La ruta del SDK va en `local.properties`, que no se sube al repositorio.
@@ -24,6 +32,8 @@ Requiere JDK 17 y el SDK de Android (plataforma 34). La ruta del SDK va en `loca
 ```
 
 El APK queda en `app/build/outputs/apk/debug/aulix-<versión>-debug.apk`.
+
+Las versiones publicadas se compilan con `./gradlew testDebugUnitTest assembleRelease` y se firman con una clave que no está en el repositorio (`~/.config/aulix/`, creada una sola vez con `scripts/setup-signing.sh`). Salen en `app/build/outputs/apk/release/aulix-<versión>-release.apk`.
 
 ## Versiones
 
@@ -66,4 +76,8 @@ Si el APK de una versión antigua tiene un `VERSION_CODE` menor que el instalado
 
 ## Credenciales
 
-Ninguna credencial se sube al repositorio. El envío del APK por Telegram (`scripts/send-apk-telegram.sh`) lee el token de `~/.config/aulix/telegram.env`.
+Ninguna credencial se sube al repositorio. La clave de firma y su contraseña están en `~/.config/aulix/`, y el envío del APK por Telegram (`scripts/send-apk-telegram.sh`) lee el token de `~/.config/aulix/telegram.env`.
+
+## Licencia
+
+Aulix es software libre bajo la licencia GNU GPLv3 (ver `LICENSE`). Las bibliotecas que incluye y sus licencias se pueden consultar en la propia app: Ajustes → Autoría y licencias.

@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.ui.Alignment
+import com.seguimiento.clases.ui.screens.settings.components.AuthorshipDialog
 import com.seguimiento.clases.ui.screens.settings.components.BackupSection
 import com.seguimiento.clases.ui.screens.settings.components.CourseReportSection
 import com.seguimiento.clases.ui.screens.settings.components.ScheduleEditorSection
@@ -30,6 +31,8 @@ fun SettingsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+    var showAuthorship by remember { mutableStateOf(false) }
+    if (showAuthorship) AuthorshipDialog(onDismiss = { showAuthorship = false })
 
     LaunchedEffect(uiState.feedbackMessage) {
         uiState.feedbackMessage?.let { msg ->
@@ -213,6 +216,14 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    Text(
+                        text = "Mosqueteroweb • Código libre (GPLv3)",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    TextButton(onClick = { showAuthorship = true }, contentPadding = PaddingValues(0.dp)) {
+                        Text("Autoría y licencias")
+                    }
                 }
             }
 

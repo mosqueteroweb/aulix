@@ -1,0 +1,7 @@
+Bibliotecas incluidas en Aulix y su licencia.
+
+Licencia Apache 2.0 (texto completo en «Apache 2.0»):
+- AndroidX y Jetpack Compose, con Navigation, Lifecycle, Room y WorkManager (Google)
+- Kotlin, kotlinx.coroutines y kotlinx.serialization (JetBrains)
+
+La propia app es software libre bajo la licencia GNU GPLv3 (texto completo en «Aulix GPLv3»).
