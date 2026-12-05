@@ -1,0 +1,14 @@
+Keep track of what you teach in every class. When you open it you see today's classes from your timetable, together with what you noted last time for each subject, so you can pick up where you left off.
+
+<ul>
+<li>Weekly timetable, Monday to Friday, 6 periods a day; consecutive periods of the same subject count as one class.</li>
+<li>What was covered in each session, with per-subject history and text search.</li>
+<li>Pending ideas for upcoming classes and a pinned note always at hand.</li>
+<li>Course log as a PDF, handy for the end-of-year report or to plan next year.</li>
+<li>Wizard to start each school year from scratch, saving the previous one first.</li>
+<li>Optional alarm and automatic backup every two weeks in Downloads.</li>
+</ul>
+
+No internet, no accounts: your data stays on your phone.
+
+The app is in Spanish.

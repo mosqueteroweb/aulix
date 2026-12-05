@@ -1,0 +1,12 @@
+Para llevar al día lo que das en cada clase. Al abrirla ves las clases de hoy según tu horario, con lo que apuntaste la última vez de cada módulo para seguir donde lo dejaste.
+
+<ul>
+<li>Horario semanal de lunes a viernes, 6 horas al día; las horas seguidas del mismo módulo cuentan como una sola clase.</li>
+<li>Lo visto en cada sesión, con historial por módulo y buscador de texto.</li>
+<li>Ideas pendientes para las próximas clases y una nota fija siempre a mano.</li>
+<li>Registro del curso en PDF, útil para la memoria o para preparar el curso siguiente.</li>
+<li>Asistente para empezar cada curso de cero, guardando antes el anterior.</li>
+<li>Alarma opcional y copia de seguridad automática cada dos semanas en Descargas.</li>
+</ul>
+
+Sin internet ni cuentas: los datos solo están en tu móvil.
