@@ -4,6 +4,12 @@
 
 App Android, sin conexión, para el seguimiento de clases: lo visto en cada sesión, ideas para las siguientes y horario semanal. La especificación está en `# App Android para el seguimiento de clases.md`.
 
+<p align="center">
+  <img src="fastlane/metadata/android/es-ES/images/phoneScreenshots/1.png" width="200" alt="Clases del día">
+  <img src="fastlane/metadata/android/es-ES/images/phoneScreenshots/2.png" width="200" alt="Módulos">
+  <img src="fastlane/metadata/android/es-ES/images/phoneScreenshots/3.png" width="200" alt="Ajustes y horario semanal">
+</p>
+
 ## Cada curso, de cero
 
 En **Ajustes → Empezar nuevo curso** un asistente guarda una copia del curso que termina, pide los módulos del curso nuevo y su horario de lunes a viernes (6 horas al día; las horas seguidas del mismo módulo forman una sola clase) y, al confirmar, borra todo lo anterior y crea el curso nuevo. Una instalación nueva empieza vacía y lleva directamente a ese asistente. El curso antiguo se puede consultar restaurando su copia.
