@@ -4,6 +4,8 @@
 
 App Android, sin conexión, para el seguimiento de clases: lo visto en cada sesión, ideas para las siguientes y horario semanal. La especificación está en `# App Android para el seguimiento de clases.md`.
 
+<p align="center"><a href="https://github.com/mosqueteroweb/fdroid"><img src="https://img.shields.io/badge/F--Droid-repo_Mosqueteroweb-1976D2?style=for-the-badge&logo=fdroid&logoColor=white" alt="F-Droid"></a></p>
+
 <p align="center">
   <img src="fastlane/metadata/android/es-ES/images/phoneScreenshots/1.png" width="200" alt="Clases del día">
   <img src="fastlane/metadata/android/es-ES/images/phoneScreenshots/2.png" width="200" alt="Módulos">
