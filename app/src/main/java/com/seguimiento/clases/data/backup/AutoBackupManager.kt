@@ -53,9 +53,7 @@ class AutoBackupManager(
     suspend fun createBackup(nowMillis: Long = System.currentTimeMillis()): Result<String?> = withContext(Dispatchers.IO) {
         if (!isSupported) return@withContext Result.failure(UnsupportedOperationException("Necesita Android 10 o posterior"))
         runCatching {
-            val hasData = database.subjectDao().getAllSubjects().first().isNotEmpty() ||
-                database.classLogDao().getAllLogs().isNotEmpty()
-            if (!hasData) return@runCatching null
+            if (!hasData()) return@runCatching null
 
             val fileName = fileNameFor(nowMillis)
             writeToDownloads(fileName, backupManager.createBackupJson())
@@ -64,6 +62,22 @@ class AutoBackupManager(
             fileName
         }
     }
+
+    /**
+     * Copia de los datos actuales justo antes de sustituirlos al restaurar otra copia. Lleva su propio
+     * prefijo para no gastar el cupo de las copias automáticas. Devuelve null si no había datos.
+     */
+    suspend fun createSafetyCopy(nowMillis: Long = System.currentTimeMillis()): String? = withContext(Dispatchers.IO) {
+        if (!isSupported || !hasData()) return@withContext null
+        val fileName = fileNameFor(nowMillis, SAFETY_PREFIX)
+        writeToDownloads(fileName, backupManager.createBackupJson())
+        deleteOldCopies(SAFETY_PREFIX)
+        fileName
+    }
+
+    private suspend fun hasData(): Boolean =
+        database.subjectDao().getAllSubjects().first().isNotEmpty() ||
+            database.classLogDao().getAllLogs().isNotEmpty()
 
     @RequiresApi(Build.VERSION_CODES.Q)
     private fun writeToDownloads(fileName: String, content: String) {
@@ -86,15 +100,15 @@ class AutoBackupManager(
         }
     }
 
-    /** Copias automáticas que hay ahora en Descargas/Aulix (solo las creadas por esta app). */
+    /** Copias con ese prefijo que hay ahora en Descargas/Aulix (solo las creadas por esta app). */
     @RequiresApi(Build.VERSION_CODES.Q)
-    fun listCopies(): List<Pair<Long, String>> {
+    fun listCopies(prefix: String = FILE_PREFIX): List<Pair<Long, String>> {
         val copies = mutableListOf<Pair<Long, String>>()
         context.contentResolver.query(
             MediaStore.Downloads.EXTERNAL_CONTENT_URI,
             arrayOf(MediaStore.Downloads._ID, MediaStore.Downloads.DISPLAY_NAME),
             "${MediaStore.Downloads.RELATIVE_PATH} = ? AND ${MediaStore.Downloads.DISPLAY_NAME} LIKE ?",
-            arrayOf(RELATIVE_PATH, "$FILE_PREFIX%"),
+            arrayOf(RELATIVE_PATH, "$prefix%"),
             null
         )?.use { cursor ->
             while (cursor.moveToNext()) copies += cursor.getLong(0) to cursor.getString(1)
@@ -103,9 +117,9 @@ class AutoBackupManager(
     }
 
     @RequiresApi(Build.VERSION_CODES.Q)
-    private fun deleteOldCopies() {
-        val copies = listCopies()
-        val namesToDelete = copiesToDelete(copies.map { it.second }, KEEP_COPIES).toSet()
+    private fun deleteOldCopies(prefix: String = FILE_PREFIX) {
+        val copies = listCopies(prefix)
+        val namesToDelete = copiesToDelete(copies.map { it.second }, KEEP_COPIES, prefix).toSet()
         copies.filter { it.second in namesToDelete }.forEach { (id, _) ->
             context.contentResolver.delete(
                 android.content.ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, id),
@@ -118,16 +132,17 @@ class AutoBackupManager(
     companion object {
         const val KEEP_COPIES = 3
         const val FILE_PREFIX = "aulix_copia_auto_"
+        const val SAFETY_PREFIX = "aulix_antes_de_restaurar_"
         const val RELATIVE_PATH = "Download/Aulix/"
         private const val PREFS_NAME = "aulix_auto_backup"
         private const val KEY_LAST_BACKUP = "key_last_auto_backup_millis"
 
         /** Nombre con fecha y hora que se ordena alfabéticamente igual que en el tiempo. */
-        fun fileNameFor(millis: Long): String =
-            FILE_PREFIX + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date(millis)) + ".json"
+        fun fileNameFor(millis: Long, prefix: String = FILE_PREFIX): String =
+            prefix + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date(millis)) + ".json"
 
         /** De una lista de copias automáticas, las que sobran para quedarse con las [keep] más recientes. */
-        fun copiesToDelete(fileNames: List<String>, keep: Int): List<String> =
-            fileNames.filter { it.startsWith(FILE_PREFIX) }.sortedDescending().drop(keep)
+        fun copiesToDelete(fileNames: List<String>, keep: Int, prefix: String = FILE_PREFIX): List<String> =
+            fileNames.filter { it.startsWith(prefix) }.sortedDescending().drop(keep)
     }
 }

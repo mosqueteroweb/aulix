@@ -2,6 +2,7 @@ package com.seguimiento.clases.data.export
 
 import android.content.Context
 import android.net.Uri
+import com.seguimiento.clases.data.backup.openForOverwrite
 import com.seguimiento.clases.data.local.AppDatabase
 import com.seguimiento.clases.util.DateUtils
 import kotlinx.coroutines.Dispatchers
@@ -29,7 +30,7 @@ class CourseReportExporter(
     suspend fun export(targetUri: Uri, pinnedNote: String?): Result<Int> = withContext(Dispatchers.IO) {
         runCatching {
             val report = buildReport(pinnedNote)
-            context.contentResolver.openOutputStream(targetUri)?.use { output ->
+            context.contentResolver.openForOverwrite(targetUri)?.use { output ->
                 PdfReportWriter().write(report, output)
             } ?: error("No se pudo abrir el archivo para escritura")
         }

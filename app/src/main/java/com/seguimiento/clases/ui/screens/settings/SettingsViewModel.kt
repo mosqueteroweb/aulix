@@ -187,7 +187,8 @@ class SettingsViewModel(
         fun importSuccessMessage(summary: ImportSummary): String {
             fun count(n: Int, singular: String, plural: String) = "$n ${if (n == 1) singular else plural}"
             return "Copia restaurada: ${count(summary.subjects, "módulo", "módulos")}, " +
-                "${count(summary.classLogs, "anotación", "anotaciones")} y ${count(summary.ideas, "idea", "ideas")}."
+                "${count(summary.classLogs, "anotación", "anotaciones")} y ${count(summary.ideas, "idea", "ideas")}." +
+                if (summary.safetyCopy != null) " Lo que había antes está en Descargas/Aulix." else ""
         }
 
         fun provideFactory(repository: ClassRepository): ViewModelProvider.Factory =

@@ -88,7 +88,9 @@ class TodayViewModel(
     private val _dbDataFlow: Flow<List<SessionDbData>> = _selectedDate.flatMapLatest { date ->
         val dayOfWeek = date.dayOfWeek.value
         val dateString = date.toString()
-        repository.getSessionsForDay(dayOfWeek).flatMapLatest { sessionsList ->
+        repository.getSessionsForDay(dayOfWeek).flatMapLatest { daySessions ->
+            // Un módulo archivado conserva sus horas (vuelven al desarchivarlo), pero no se imparte
+            val sessionsList = daySessions.filterNot { it.subject.isArchived }
             if (sessionsList.isEmpty()) {
                 flowOf(emptyList())
             } else {

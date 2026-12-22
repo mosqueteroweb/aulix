@@ -10,6 +10,7 @@ import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.Unarchive
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -19,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.seguimiento.clases.data.local.entity.ClassLogEntity
 import com.seguimiento.clases.ui.components.SubjectBadge
 import com.seguimiento.clases.ui.screens.subjects.components.AddEditLogDialog
+import com.seguimiento.clases.ui.screens.subjects.components.ClassLogSaver
 import com.seguimiento.clases.ui.screens.subjects.components.SubjectHistoryTab
 import com.seguimiento.clases.ui.screens.subjects.components.SubjectIdeasTab
 import com.seguimiento.clases.ui.theme.parseColor
@@ -35,8 +37,8 @@ fun SubjectDetailScreen(
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
-    var showAddEditDialog by remember { mutableStateOf(false) }
-    var editingLog by remember { mutableStateOf<ClassLogEntity?>(null) }
+    var showAddEditDialog by rememberSaveable { mutableStateOf(false) }
+    var editingLog by rememberSaveable(stateSaver = ClassLogSaver) { mutableStateOf<ClassLogEntity?>(null) }
     var showArchiveConfirmDialog by remember { mutableStateOf(false) }
 
     val subject = uiState.subject

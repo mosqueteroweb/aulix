@@ -48,7 +48,8 @@ fun HourGridEditor(
 
         val dayConfig = DayThemes.forDay(selectedDay)
         val dayAccent = if (isSystemInDarkTheme()) dayConfig.accentDark else dayConfig.accentLight
-        val busyHours = hours.count { it != null }
+        // Las horas de un módulo archivado se muestran como libres
+        val busyHours = hours.count { key -> options.any { it.key == key } }
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,

@@ -24,6 +24,7 @@ Ajustes → **Exportar registro en PDF** genera un documento con todo lo visto e
 
 - **Automática:** cada 2 semanas en `Descargas/Aulix`, conservando solo las 3 más recientes (Android 10 o posterior). En Ajustes se ve la fecha de la última y hay un botón para hacerla al momento.
 - **Manual:** Ajustes → Exportar, al archivo que elijas. Estas no se borran nunca.
+- **Antes de restaurar:** la app guarda en `Descargas/Aulix` lo que hay en ese momento (las 3 últimas, Android 10 o posterior). Si el archivo elegido no es una copia de Aulix o está vacío, lo rechaza sin cambiar nada.
 
 ## Instalar
 

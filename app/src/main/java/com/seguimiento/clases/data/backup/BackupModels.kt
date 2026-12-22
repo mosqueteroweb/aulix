@@ -2,10 +2,13 @@ package com.seguimiento.clases.data.backup
 
 import kotlinx.serialization.Serializable
 
+/** Marca que llevan todas las copias de la app, desde la primera versión. */
+const val BACKUP_APP_ID = "SeguimientoClases"
+
 @Serializable
 data class BackupData(
     val version: Int = 1,
-    val app: String = "SeguimientoClases",
+    val app: String = BACKUP_APP_ID,
     val exportedAt: Long = System.currentTimeMillis(),
     val subjects: List<BackupSubject> = emptyList(),
     val scheduleSessions: List<BackupScheduleSession> = emptyList(),
@@ -69,5 +72,7 @@ data class BackupIdea(
 data class ImportSummary(
     val subjects: Int,
     val classLogs: Int,
-    val ideas: Int
+    val ideas: Int,
+    /** Archivo de Descargas/Aulix con los datos que había antes; null si no había o no se pudo por la versión de Android. */
+    val safetyCopy: String? = null
 )

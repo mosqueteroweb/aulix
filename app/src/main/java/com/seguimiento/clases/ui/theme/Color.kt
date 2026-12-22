@@ -1,5 +1,7 @@
 package com.seguimiento.clases.ui.theme
 
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 // Paleta clara
@@ -37,6 +39,10 @@ val SurfaceDark = Color(0xFF1E293B)
 val OnSurfaceDark = Color(0xFFF8FAFC)
 val SurfaceVariantDark = Color(0xFF334155)
 val OnSurfaceVariantDark = Color(0xFF94A3B8)
+
+/** Verde de «Impartida», legible como texto sobre las tarjetas claras y oscuras. */
+@Composable
+fun completedColor(): Color = if (isSystemInDarkTheme()) Color(0xFF6EE7B7) else Color(0xFF065F46)
 
 // Utilidad para parsear colores hexadecimales de las asignaturas
 fun parseColor(hex: String, defaultColor: Color = Color(0xFF3B82F6)): Color {

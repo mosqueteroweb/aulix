@@ -28,9 +28,11 @@ import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -45,9 +47,11 @@ import com.seguimiento.clases.data.local.entity.ClassLogEntity
 import com.seguimiento.clases.ui.components.SubjectBadge
 import com.seguimiento.clases.util.DateUtils.formatShortDate
 import com.seguimiento.clases.ui.screens.subjects.components.AddEditLogDialog
+import com.seguimiento.clases.ui.screens.subjects.components.ClassLogSaver
 import com.seguimiento.clases.util.HourGrid
 import com.seguimiento.clases.ui.screens.today.SessionCardUiState
 import com.seguimiento.clases.ui.theme.DayThemes
+import com.seguimiento.clases.ui.theme.completedColor
 import com.seguimiento.clases.ui.theme.parseColor
 
 @Composable
@@ -75,7 +79,7 @@ fun ClassSessionCard(
 
     // Si la tarjeta está completada, se muestra compacta como en el historial
     if (cardState.isCompleted) {
-        var showEditCompletedDialog by remember { mutableStateOf(false) }
+        var showEditCompletedDialog by rememberSaveable { mutableStateOf(false) }
 
         if (showEditCompletedDialog) {
             // Solo se edita el texto del día que se está viendo en Hoy: la fecha se muestra fija
@@ -135,12 +139,12 @@ fun ClassSessionCard(
                             Spacer(modifier = Modifier.width(8.dp))
                             Surface(
                                 shape = RoundedCornerShape(4.dp),
-                                color = Color(0xFF10B981).copy(alpha = 0.15f)
+                                color = completedColor().copy(alpha = 0.12f)
                             ) {
                                 Text(
                                     text = "Impartida",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = Color(0xFF10B981),
+                                    color = completedColor(),
                                     fontWeight = FontWeight.Bold,
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                 )
@@ -191,7 +195,7 @@ fun ClassSessionCard(
                         Icon(
                             imageVector = Icons.Filled.CheckCircle,
                             contentDescription = "Desmarcar clase (volver a pendiente)",
-                            tint = Color(0xFF10B981),
+                            tint = completedColor(),
                             modifier = Modifier.size(24.dp)
                         )
                     }
@@ -230,10 +234,12 @@ fun ClassSessionCard(
         )
     }
 
-    // Sincronizar solo cuando el texto cambie desde el exterior (ej. carga Room o borrado),
-    // sin reescribir la posición del cursor si el texto coincide con lo que el usuario está tecleando.
-    LaunchedEffect(cardState.currentLogContent) {
-        if (cardState.currentLogContent != textFieldValue.text) {
+    var isEditing by remember { mutableStateOf(false) }
+
+    // Sincronizar solo cuando el texto cambie desde el exterior (ej. carga Room o borrado). Mientras se
+    // escribe manda la caja: el texto del estado llega con retraso y al copiarlo se perdían letras.
+    LaunchedEffect(cardState.currentLogContent, isEditing) {
+        if (!isEditing && cardState.currentLogContent != textFieldValue.text) {
             textFieldValue = textFieldValue.copy(
                 text = cardState.currentLogContent,
                 selection = TextRange(cardState.currentLogContent.length)
@@ -415,12 +421,15 @@ fun ClassSessionCard(
             OutlinedTextField(
                 value = textFieldValue,
                 onValueChange = { newValue ->
+                    val textChanged = newValue.text != textFieldValue.text
                     textFieldValue = newValue
-                    if (newValue.text != cardState.currentLogContent) {
+                    if (textChanged) {
                         onContentChange(newValue.text)
                     }
                 },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onFocusChanged { isEditing = it.isFocused },
                 placeholder = {
                     Text(
                         text = "Anotar temas tratados, ejercicios o estado de la sesión...",
@@ -514,7 +523,7 @@ private fun PriorNotesSection(
     }
 
     val latest = priorLogs.first()
-    var editingLog by remember { mutableStateOf<ClassLogEntity?>(null) }
+    var editingLog by rememberSaveable(stateSaver = ClassLogSaver) { mutableStateOf<ClassLogEntity?>(null) }
     var logToDelete by remember { mutableStateOf<ClassLogEntity?>(null) }
     var viewingFullLog by remember { mutableStateOf<ClassLogEntity?>(null) }
 

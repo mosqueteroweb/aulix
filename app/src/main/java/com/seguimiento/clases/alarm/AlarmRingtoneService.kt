@@ -8,8 +8,10 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
+import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.RingtoneManager
+import android.media.ToneGenerator
 import android.net.Uri
 import android.os.Build
 import android.os.IBinder
@@ -18,17 +20,20 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import androidx.core.app.NotificationCompat
-import com.seguimiento.clases.MainActivity
 import com.seguimiento.clases.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 class AlarmRingtoneService : Service() {
 
     private var mediaPlayer: MediaPlayer? = null
+    private var toneGenerator: ToneGenerator? = null
     private var vibrator: Vibrator? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private val serviceJob = Job()
@@ -41,6 +46,10 @@ class AlarmRingtoneService : Service() {
         const val ACTION_START_RINGTONE = "com.seguimiento.clases.ACTION_START_RINGTONE"
         const val ACTION_STOP_RINGTONE = "com.seguimiento.clases.ACTION_STOP_RINGTONE"
         const val AUTO_DISMISS_TIMEOUT_MS = 60_000L // 1 minuto de timeout automático
+
+        private val _isRinging = MutableStateFlow(false)
+        /** Indica si la alarma está sonando; [AlarmActivity] se cierra cuando deja de hacerlo. */
+        val isRinging: StateFlow<Boolean> = _isRinging.asStateFlow()
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -60,6 +69,7 @@ class AlarmRingtoneService : Service() {
         }
 
         // Iniciar alarma sonora, vibración y notificación
+        _isRinging.value = true
         acquireWakeLock()
         val notification = buildAlarmNotification()
         startForeground(NOTIFICATION_ID, notification)
@@ -79,19 +89,31 @@ class AlarmRingtoneService : Service() {
         return START_STICKY
     }
 
+    /**
+     * Reproduce el tono de alarma del móvil. Si está en «Ninguno» o no se puede leer, prueba con los
+     * demás tonos y, en último caso, con uno generado: una alarma nunca debe quedarse muda.
+     */
     private fun startAudioPlayback() {
-        if (mediaPlayer != null) return
-        try {
-            var alarmUri: Uri? = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-            if (alarmUri == null) {
-                alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+        if (mediaPlayer != null || toneGenerator != null) return
+        val candidates = listOf(RingtoneManager.TYPE_ALARM, RingtoneManager.TYPE_RINGTONE, RingtoneManager.TYPE_NOTIFICATION)
+            .mapNotNull { RingtoneManager.getDefaultUri(it) }
+        mediaPlayer = candidates.firstNotNullOfOrNull { startPlayer(it) }
+        if (mediaPlayer == null) {
+            try {
+                toneGenerator = ToneGenerator(AudioManager.STREAM_ALARM, ToneGenerator.MAX_VOLUME).apply {
+                    startTone(ToneGenerator.TONE_SUP_RINGTONE)
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
             }
-            if (alarmUri == null) {
-                alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-            }
+        }
+    }
 
-            mediaPlayer = MediaPlayer().apply {
-                setDataSource(applicationContext, alarmUri!!)
+    private fun startPlayer(uri: Uri): MediaPlayer? {
+        val player = MediaPlayer()
+        return try {
+            player.apply {
+                setDataSource(applicationContext, uri)
                 setAudioAttributes(
                     AudioAttributes.Builder()
                         .setUsage(AudioAttributes.USAGE_ALARM)
@@ -104,6 +126,8 @@ class AlarmRingtoneService : Service() {
             }
         } catch (e: Exception) {
             e.printStackTrace()
+            player.release()
+            null
         }
     }
 
@@ -131,6 +155,7 @@ class AlarmRingtoneService : Service() {
     }
 
     private fun stopRinging() {
+        _isRinging.value = false
         autoDismissJob?.cancel()
         autoDismissJob = null
 
@@ -141,6 +166,9 @@ class AlarmRingtoneService : Service() {
         } catch (e: Exception) {
             e.printStackTrace()
         }
+
+        toneGenerator?.release()
+        toneGenerator = null
 
         try {
             vibrator?.cancel()
@@ -198,13 +226,13 @@ class AlarmRingtoneService : Service() {
     }
 
     private fun buildAlarmNotification(): Notification {
-        // Intent para abrir la app al tocar la notificación
-        val fullScreenIntent = Intent(this, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        // Pantalla con los botones de posponer y cancelar, también sobre el bloqueo
+        val fullScreenIntent = Intent(this, AlarmActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
         }
         val fullScreenPendingIntent = PendingIntent.getActivity(
             this,
-            AlarmScheduler.REQUEST_CODE_SHOW,
+            AlarmScheduler.REQUEST_CODE_FULL_SCREEN,
             fullScreenIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
