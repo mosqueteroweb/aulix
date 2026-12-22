@@ -6,6 +6,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextRange
@@ -18,6 +21,25 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
+/** Conserva la anotación que se está editando si Android recrea la pantalla (giro, plegado…). */
+val ClassLogSaver: Saver<ClassLogEntity?, Any> = listSaver(
+    save = { log ->
+        if (log == null) emptyList()
+        else listOf(log.id, log.subjectId, log.date, log.content, log.isCompleted, log.updatedAt)
+    },
+    restore = { values ->
+        if (values.isEmpty()) null
+        else ClassLogEntity(
+            id = values[0] as Long,
+            subjectId = values[1] as Long,
+            date = values[2] as String,
+            content = values[3] as String,
+            isCompleted = values[4] as Boolean,
+            updatedAt = values[5] as Long
+        )
+    }
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddEditLogDialog(
@@ -26,14 +48,14 @@ fun AddEditLogDialog(
     onSave: (date: String, content: String) -> Unit,
     dateEditable: Boolean = true
 ) {
-    var dateString by remember {
+    var dateString by rememberSaveable {
         mutableStateOf(initialLog?.date ?: LocalDate.now().toString())
     }
-    var contentValue by remember(initialLog) {
+    var contentValue by rememberSaveable(stateSaver = TextFieldValue.Saver) {
         val initialText = initialLog?.content ?: ""
         mutableStateOf(TextFieldValue(initialText, TextRange(initialText.length)))
     }
-    var showDatePicker by remember { mutableStateOf(false) }
+    var showDatePicker by rememberSaveable { mutableStateOf(false) }
 
     val datePickerState = rememberDatePickerState(
         initialSelectedDateMillis = try {

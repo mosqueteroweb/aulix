@@ -31,6 +31,7 @@ class AlarmScheduler(private val context: Context) {
         const val REQUEST_CODE_SHOW = 1002
         const val REQUEST_CODE_SNOOZE = 1003
         const val REQUEST_CODE_CANCEL = 1004
+        const val REQUEST_CODE_FULL_SCREEN = 1005
 
         /**
          * Calcula el epoch timestamp para la próxima ocurrencia de una hora y minuto dados.

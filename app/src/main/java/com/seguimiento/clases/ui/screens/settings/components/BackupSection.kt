@@ -72,7 +72,11 @@ fun BackupSection(
             text = {
                 Text(
                     "Esta acción sustituirá todos los datos locales actuales por los contenidos en el archivo de copia. " +
-                    "¿Deseas exportar una copia de seguridad antes de continuar?"
+                    if (isAutoBackupSupported) {
+                        "Antes se guardará una copia de lo que tienes ahora en Descargas/Aulix."
+                    } else {
+                        "¿Deseas exportar una copia de seguridad antes de continuar?"
+                    }
                 )
             },
             confirmButton = {

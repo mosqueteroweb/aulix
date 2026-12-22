@@ -1,0 +1,8 @@
+Tus datos, más seguros:
+• Restaurar un archivo que no es de Aulix ya no borra nada, y antes de restaurar se guarda una copia de lo que tienes.
+• Exportar encima de otra copia ya no la estropea.
+• No se pierde lo escrito al girar o plegar el móvil, ni letras al escribir deprisa.
+• Cambiar la fecha de una anotación conserva «Impartida».
+
+La alarma suena aunque el móvil no tenga tono y se ve con la pantalla bloqueada.
+Los módulos archivados ya no salen en Hoy.

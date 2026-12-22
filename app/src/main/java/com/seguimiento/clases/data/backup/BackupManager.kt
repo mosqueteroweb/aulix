@@ -14,6 +14,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import java.io.BufferedReader
 import java.io.InputStreamReader
 
@@ -31,7 +34,7 @@ class BackupManager(
         try {
             val jsonString = createBackupJson()
 
-            context.contentResolver.openOutputStream(targetUri)?.use { outputStream ->
+            context.contentResolver.openForOverwrite(targetUri)?.use { outputStream ->
                 outputStream.write(jsonString.toByteArray(Charsets.UTF_8))
                 outputStream.flush()
             } ?: return@withContext Result.failure(Exception("No se pudo abrir el archivo para escritura"))
@@ -51,7 +54,7 @@ class BackupManager(
 
         val backup = BackupData(
             version = 1,
-            app = "SeguimientoClases",
+            app = BACKUP_APP_ID,
             exportedAt = System.currentTimeMillis(),
             subjects = subjects.map {
                 BackupSubject(
@@ -109,7 +112,14 @@ class BackupManager(
         json.encodeToString(backup)
     }
 
-    suspend fun importBackup(sourceUri: Uri): Result<ImportSummary> = withContext(Dispatchers.IO) {
+    /**
+     * Sustituye todos los datos por los de la copia. [beforeReplace] se ejecuta cuando la copia ya se
+     * ha dado por válida y antes de borrar nada: si falla, los datos actuales se quedan como estaban.
+     */
+    suspend fun importBackup(
+        sourceUri: Uri,
+        beforeReplace: suspend () -> Unit = {}
+    ): Result<ImportSummary> = withContext(Dispatchers.IO) {
         try {
             // Lectura con límite de tamaño para prevenir OutOfMemoryError (máximo 15 MB)
             val maxChars = 15 * 1024 * 1024
@@ -131,13 +141,23 @@ class BackupManager(
 
             // Validación estricta previa a modificar la base de datos
             val backup = try {
-                json.decodeFromString<BackupData>(content)
+                val root = json.parseToJsonElement(content)
+                // Todos los campos tienen valor por defecto, así que cualquier JSON se leería como una
+                // copia vacía: hay que comprobar que la marca de la app está escrita en el archivo
+                if (((root as? JsonObject)?.get("app") as? JsonPrimitive)?.contentOrNull != BACKUP_APP_ID) {
+                    return@withContext Result.failure(Exception("El archivo no es una copia de Aulix. No se ha cambiado nada."))
+                }
+                json.decodeFromJsonElement(BackupData.serializer(), root)
             } catch (e: Exception) {
                 return@withContext Result.failure(Exception("El archivo seleccionado no tiene un formato de copia válido: ${e.localizedMessage}"))
             }
 
             if (backup.version > 1) {
                 return@withContext Result.failure(Exception("La versión del archivo de copia (${backup.version}) es superior a la soportada por esta app."))
+            }
+
+            if (backup.subjects.isEmpty()) {
+                return@withContext Result.failure(Exception("La copia está vacía: no tiene ningún módulo. No se ha cambiado nada."))
             }
 
             // Validación de integridad referencial: comprobar que no existan registros huérfanos
@@ -151,6 +171,8 @@ class BackupManager(
                     Exception("La copia de seguridad contiene datos inconsistentes o huérfanos (sesiones o anotaciones que apuntan a módulos inexistentes). Restauración cancelada.")
                 )
             }
+
+            beforeReplace()
 
             // Si pasa todas las validaciones, realizamos la restauración dentro de una transacción Room
             database.withTransaction {

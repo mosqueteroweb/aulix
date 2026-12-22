@@ -1,0 +1,8 @@
+Your data, safer:
+• Restoring a file that is not from Aulix no longer erases anything, and a copy of your current data is saved first.
+• Exporting over another backup no longer corrupts it.
+• Text is kept when you rotate or fold the phone, and no letters are lost when typing fast.
+• Changing the date of a note keeps it marked as taught.
+
+The alarm rings even without an alarm tone set and shows over the lock screen.
+Archived subjects no longer appear in Today.

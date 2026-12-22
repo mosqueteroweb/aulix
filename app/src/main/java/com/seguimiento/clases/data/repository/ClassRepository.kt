@@ -14,6 +14,7 @@ import com.seguimiento.clases.data.local.entity.IdeaEntity
 import com.seguimiento.clases.data.local.entity.SubjectEntity
 import com.seguimiento.clases.util.HourGrid
 import com.seguimiento.clases.util.SubjectCodes
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -134,7 +135,9 @@ class ClassRepository(
     fun getAllLogsForSubject(subjectId: Long): Flow<List<ClassLogEntity>> =
         classLogDao.getAllLogsForSubject(subjectId)
 
-    suspend fun saveClassLog(subjectId: Long, date: String, content: String) {
+    // Leer y guardar van en una transacción: el guardado automático y el check «Impartida» pueden
+    // coincidir, y el que guardaba en último lugar deshacía lo que acababa de escribir el otro.
+    suspend fun saveClassLog(subjectId: Long, date: String, content: String) = database.withTransaction {
         val existing = classLogDao.getLogForSubjectAndDateOnce(subjectId, date)
         val log = if (existing != null) {
             existing.copy(content = content, updatedAt = System.currentTimeMillis())
@@ -147,13 +150,14 @@ class ClassRepository(
             )
         }
         classLogDao.upsertLog(log)
+        Unit
     }
 
     /**
      * Guarda una anotación creada o editada desde un diálogo con selector de fecha.
      * Si la fecha destino ya tiene otra anotación, el texto se añade al final en lugar de
      * sustituirla (una anotación por fecha, ampliable). Si se cambió la fecha de [editedLog],
-     * la anotación original se elimina en la misma transacción.
+     * la anotación original se elimina en la misma transacción y «Impartida» pasa a la fecha nueva.
      */
     suspend fun saveLogFromDialog(subjectId: Long, date: String, content: String, editedLog: ClassLogEntity?) {
         database.withTransaction {
@@ -165,11 +169,17 @@ class ClassRepository(
                 classLogDao.deleteLog(editedLog)
             }
             val existing = classLogDao.getLogForSubjectAndDateOnce(subjectId, date)
-            saveClassLog(subjectId, date, mergeLogContent(existing?.content, content))
+            classLogDao.upsertLog(
+                (existing ?: ClassLogEntity(subjectId = subjectId, date = date, content = "")).copy(
+                    content = mergeLogContent(existing?.content, content),
+                    isCompleted = existing?.isCompleted == true || editedLog?.isCompleted == true,
+                    updatedAt = System.currentTimeMillis()
+                )
+            )
         }
     }
 
-    suspend fun toggleLogCompleted(subjectId: Long, date: String, draftContent: String? = null) {
+    suspend fun toggleLogCompleted(subjectId: Long, date: String, draftContent: String? = null) = database.withTransaction {
         val existing = classLogDao.getLogForSubjectAndDateOnce(subjectId, date)
         if (existing != null) {
             val newContent = draftContent ?: existing.content
@@ -192,6 +202,7 @@ class ClassRepository(
                 )
             )
         }
+        Unit
     }
 
     suspend fun deleteClassLog(log: ClassLogEntity) = classLogDao.deleteLog(log)
@@ -257,11 +268,22 @@ class ClassRepository(
     suspend fun autoBackupNow(): Result<String?> =
         autoBackupManager?.createBackup() ?: Result.failure(IllegalStateException("Copia automática no disponible"))
 
-    suspend fun importBackup(sourceUri: Uri): Result<ImportSummary> =
-        backupManager.importBackup(sourceUri).onSuccess {
+    /** Restaura una copia; antes guarda los datos actuales en Descargas/Aulix (Android 10 o posterior). */
+    suspend fun importBackup(sourceUri: Uri): Result<ImportSummary> {
+        var safetyCopy: String? = null
+        return backupManager.importBackup(sourceUri) {
+            safetyCopy = try {
+                autoBackupManager?.createSafetyCopy()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                throw IllegalStateException("no se pudo guardar antes una copia de los datos actuales (${e.message}). No se ha cambiado nada.", e)
+            }
+        }.map { it.copy(safetyCopy = safetyCopy) }.onSuccess {
             reloadPinnedNote()
             _dataResets.value++
         }
+    }
 
     companion object {
         /** Une el texto nuevo al de una anotación existente, separado por una línea en blanco. */
