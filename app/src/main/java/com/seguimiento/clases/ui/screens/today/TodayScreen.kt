@@ -1,6 +1,5 @@
 package com.seguimiento.clases.ui.screens.today
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -12,30 +11,95 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.seguimiento.clases.ui.components.TwoPaneLayout
 import com.seguimiento.clases.ui.screens.today.components.ClassSessionCard
 import com.seguimiento.clases.ui.screens.today.components.DateNavigationHeader
 import com.seguimiento.clases.ui.screens.today.components.PendingIdeasBottomSheet
 import com.seguimiento.clases.ui.screens.today.components.PinnedNoteBottomSheet
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun TodayScreen(
     viewModel: TodayViewModel,
     onNavigateToSubjectDetail: (Long) -> Unit,
     onNavigateToSubjectsList: () -> Unit,
     modifier: Modifier = Modifier,
-    onNavigateToNewCourse: () -> Unit = {}
+    onNavigateToNewCourse: () -> Unit = {},
+    /** Registro e ideas de un módulo al lado de las clases; null si la pantalla no es lo bastante ancha. */
+    detailPane: (@Composable (subjectId: Long, tab: Int, onSelectTab: (Int) -> Unit, modifier: Modifier) -> Unit)? = null
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    var showPinnedNoteSheet by remember { mutableStateOf(false) }
+    var paneSubjectId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var paneTab by rememberSaveable { mutableIntStateOf(TAB_LOGS) }
+
+    // El módulo elegido, si se imparte ese día; si no, el de la primera clase pendiente
+    val shownSubjectId = if (detailPane == null) null else {
+        uiState.sessions.map { it.session.subject.id }.let { ids -> ids.find { it == paneSubjectId } ?: ids.firstOrNull() }
+    }
+    val openLogs: (Long) -> Unit = { subjectId ->
+        if (detailPane == null) {
+            onNavigateToSubjectDetail(subjectId)
+        } else {
+            paneSubjectId = subjectId
+            paneTab = TAB_LOGS
+        }
+    }
+    val openIdeas: (Long) -> Unit = { subjectId ->
+        if (detailPane == null) {
+            viewModel.openBottomSheetForSubject(subjectId)
+        } else {
+            paneSubjectId = subjectId
+            paneTab = TAB_IDEAS
+        }
+    }
+
+    TwoPaneLayout(
+        modifier = modifier,
+        detail = if (detailPane != null && shownSubjectId != null) {
+            { paneModifier -> detailPane(shownSubjectId, paneTab, { paneTab = it }, paneModifier) }
+        } else null
+    ) { mainModifier ->
+        DayClasses(
+            uiState = uiState,
+            viewModel = viewModel,
+            selectedSubjectId = shownSubjectId,
+            onOpenLogs = openLogs,
+            onOpenIdeas = openIdeas,
+            onStartEditing = { paneSubjectId = it },
+            onNavigateToSubjectDetail = onNavigateToSubjectDetail,
+            onNavigateToSubjectsList = onNavigateToSubjectsList,
+            onNavigateToNewCourse = onNavigateToNewCourse,
+            modifier = mainModifier
+        )
+    }
+}
+
+private const val TAB_LOGS = 0
+private const val TAB_IDEAS = 1
+
+/** Las clases del día: cabecera con la fecha y una tarjeta por clase. */
+@Composable
+private fun DayClasses(
+    uiState: TodayUiState,
+    viewModel: TodayViewModel,
+    selectedSubjectId: Long?,
+    onOpenLogs: (Long) -> Unit,
+    onOpenIdeas: (Long) -> Unit,
+    onStartEditing: (Long) -> Unit,
+    onNavigateToSubjectDetail: (Long) -> Unit,
+    onNavigateToSubjectsList: () -> Unit,
+    onNavigateToNewCourse: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var showPinnedNoteSheet by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -172,15 +236,17 @@ fun TodayScreen(
                                 viewModel.deletePriorLog(log)
                             },
                             onNavigateToHistory = {
-                                onNavigateToSubjectDetail(subjectId)
+                                onOpenLogs(subjectId)
                             },
-                            onOpenIdeasBottomSheet = {
-                                viewModel.openBottomSheetForSubject(subjectId)
+                            onOpenIdeas = {
+                                onOpenIdeas(subjectId)
                             },
                             onToggleCompleted = {
                                 viewModel.toggleSessionCompleted(subjectId)
                             },
-                            modifier = Modifier.animateItemPlacement()
+                            isSelected = subjectId == selectedSubjectId,
+                            onStartEditing = { onStartEditing(subjectId) },
+                            modifier = Modifier.animateItem()
                         )
                     }
                 }

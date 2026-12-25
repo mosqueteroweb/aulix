@@ -16,6 +16,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.seguimiento.clases.ui.theme.DayThemes
 import com.seguimiento.clases.util.HourGrid
@@ -72,6 +73,8 @@ fun HourGridEditor(
             }
             Text(
                 text = "$busyHours de ${HourGrid.HOURS_PER_DAY} horas con clase",
+                textAlign = TextAlign.End,
+                modifier = Modifier.weight(1f).padding(start = 12.dp),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

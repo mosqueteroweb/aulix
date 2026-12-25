@@ -32,7 +32,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import com.seguimiento.clases.ui.components.isLargeFont
 import com.seguimiento.clases.ui.screens.alarm.components.WheelTimePicker
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -85,11 +86,14 @@ fun AlarmScreen(
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
-                        Text(
-                            text = "Sonido y vibración en segundo plano",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        // La cabecera tiene alto fijo: con letra grande solo cabe el título
+                        if (!isLargeFont()) {
+                            Text(
+                                text = "Sonido y vibración en segundo plano",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -221,7 +225,7 @@ fun AlarmScreen(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(56.dp),
+                    .heightIn(min = 56.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = if (uiState.isAlarmActive) {
                     ButtonDefaults.buttonColors(
@@ -288,7 +292,7 @@ fun AlarmScreen(
                     FeatureRow(
                         icon = Icons.Outlined.Snooze,
                         title = "Posponer 5 min o cancelar",
-                        description = "Al sonar, puedes posponerla 5 minutos o cancelarla directamente desde la notificación."
+                        description = "Al sonar, puedes posponerla 5 minutos o cancelarla, también con el móvil bloqueado."
                     )
 
                     FeatureRow(

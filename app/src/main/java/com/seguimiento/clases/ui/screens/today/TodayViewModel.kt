@@ -79,7 +79,7 @@ class TodayViewModel(
     private val _draftLogs = MutableStateFlow<Map<Long, String>>(emptyMap())
     private val saveDebounceJobs = mutableMapOf<Long, Job>()
 
-    private val spanishLocale = Locale("es", "ES")
+    private val spanishLocale = Locale.forLanguageTag("es-ES")
 
     // Flujo de datos persistentes (sesiones, logs guardados, logs previos e ideas)
     // Solo reacciona a cambios de fecha seleccionada o cambios en la base de datos Room,

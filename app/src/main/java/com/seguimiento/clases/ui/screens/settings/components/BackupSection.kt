@@ -228,7 +228,7 @@ fun BackupSection(
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = if (lastAutoBackupMillis > 0) {
-                        "Última copia: " + SimpleDateFormat("dd/MM/yy HH:mm", Locale("es", "ES")).format(Date(lastAutoBackupMillis))
+                        "Última copia: " + SimpleDateFormat("dd/MM/yy HH:mm", Locale.forLanguageTag("es-ES")).format(Date(lastAutoBackupMillis))
                     } else {
                         "Aún no se ha hecho ninguna copia automática"
                     },

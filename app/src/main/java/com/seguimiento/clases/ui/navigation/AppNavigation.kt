@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -36,11 +37,13 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.unit.dp
 import com.seguimiento.clases.alarm.AlarmScheduler
+import com.seguimiento.clases.ui.components.LimitedFontScale
+import com.seguimiento.clases.ui.components.canShowTwoPanes
 import com.seguimiento.clases.ui.screens.alarm.AlarmScreen
 import com.seguimiento.clases.ui.screens.alarm.AlarmViewModel
 import com.seguimiento.clases.ui.screens.newcourse.NewCourseScreen
@@ -73,6 +76,9 @@ fun AppNavigation(
     val isImeVisible = WindowInsets.isImeVisible
     // Pantalla interior de un plegable, tablets y horizontal: raíl lateral en vez de barra inferior
     val isWide = LocalConfiguration.current.screenWidthDp >= 600
+    // Con sitio de sobra, el registro y las ideas del módulo van al lado de «Hoy» y de «Módulos»
+    val twoPanes = canShowTwoPanes()
+    val usesFullWidth = currentRoute == Screen.Today.route || (twoPanes && currentRoute == Screen.Subjects.route)
     val isMainRoute = Screen.bottomNavItems.any { it.route == currentRoute }
     val shouldShowBottomBar = Screen.bottomNavItems.any { it.route == currentRoute } && !isImeVisible
 
@@ -114,13 +120,15 @@ fun AppNavigation(
     }
     val navLabel: @Composable (Screen, Boolean) -> Unit = { screen, selected ->
         val isAlarmScreen = screen == Screen.Alarm
-        Text(
-            text = screen.title,
-            maxLines = 1,
-            softWrap = false,
-            style = MaterialTheme.typography.labelSmall,
-            color = if (isAlarmScreen && isAlarmActive && !selected) Color(0xFFEF4444) else Color.Unspecified
-        )
+        LimitedFontScale {
+            Text(
+                text = screen.title,
+                maxLines = 1,
+                softWrap = false,
+                style = MaterialTheme.typography.labelSmall,
+                color = if (isAlarmScreen && isAlarmActive && !selected) Color(0xFFEF4444) else Color.Unspecified
+            )
+        }
     }
 
     Scaffold(
@@ -191,10 +199,10 @@ fun AppNavigation(
                 NavHost(
                     navController = navController,
                     startDestination = Screen.Today.route,
-                    // «Hoy» reparte sus tarjetas en columnas; el resto de pantallas mantiene un ancho cómodo de leer
+                    // «Hoy» y los dos paneles usan todo el ancho; el resto mantiene uno cómodo de leer
                     modifier = Modifier
                         .fillMaxHeight()
-                        .widthIn(max = if (currentRoute == Screen.Today.route) Dp.Unspecified else 640.dp)
+                        .widthIn(max = if (usesFullWidth) Dp.Unspecified else 640.dp)
                         .fillMaxWidth()
                 ) {
                     // Pantalla Hoy
@@ -212,7 +220,12 @@ fun AppNavigation(
                                     launchSingleTop = true
                                 }
                             },
-                            onNavigateToNewCourse = { navController.navigate(Screen.NewCourse.route) }
+                            onNavigateToNewCourse = { navController.navigate(Screen.NewCourse.route) },
+                            detailPane = if (twoPanes) {
+                                { subjectId, tab, onSelectTab, paneModifier ->
+                                    SubjectPane(repository, subjectId, paneModifier, tab, onSelectTab)
+                                }
+                            } else null
                         )
                     }
 
@@ -225,7 +238,10 @@ fun AppNavigation(
                             viewModel = subjectsViewModel,
                             onNavigateToDetail = { subjectId ->
                                 navController.navigate(Screen.SubjectDetail.createRoute(subjectId))
-                            }
+                            },
+                            detailPane = if (twoPanes) {
+                                { subjectId, paneModifier -> SubjectPane(repository, subjectId, paneModifier) }
+                            } else null
                         )
                     }
 
@@ -310,5 +326,29 @@ fun AppNavigation(
                 }
             }
         }
+    }
+}
+
+/** Registro e ideas de un módulo como panel, con un ViewModel por módulo. */
+@Composable
+private fun SubjectPane(
+    repository: ClassRepository,
+    subjectId: Long,
+    modifier: Modifier,
+    selectedTab: Int? = null,
+    onSelectTab: ((Int) -> Unit)? = null
+) {
+    key(subjectId) {
+        val paneViewModel: SubjectDetailViewModel = viewModel(
+            key = "panel_$subjectId",
+            factory = SubjectDetailViewModel.provideFactory(subjectId, repository)
+        )
+        SubjectDetailScreen(
+            viewModel = paneViewModel,
+            onNavigateBack = null,
+            modifier = modifier,
+            selectedTab = selectedTab,
+            onSelectTab = onSelectTab ?: { paneViewModel.selectTab(it) }
+        )
     }
 }

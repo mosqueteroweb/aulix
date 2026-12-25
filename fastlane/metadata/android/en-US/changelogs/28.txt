@@ -1,0 +1,5 @@
+Aulix 2.0:
+• On an open foldable or a tablet, classes on one side and the subject's log and ideas on the other. Also in Subjects.
+• Larger, more widely spaced buttons to edit and delete notes.
+• Class hours and the menu are no longer cut off with the largest font size.
+• The app is four times smaller and uses up-to-date libraries.

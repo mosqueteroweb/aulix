@@ -12,6 +12,14 @@ App Android, sin conexión, para el seguimiento de clases: lo visto en cada sesi
   <img src="fastlane/metadata/android/es-ES/images/phoneScreenshots/3.png" width="200" alt="Ajustes y horario semanal">
 </p>
 
+<p align="center">
+  <img src="fastlane/metadata/android/es-ES/images/phoneScreenshots/5.png" width="500" alt="Clases del día y registro del módulo, con un plegable abierto">
+</p>
+
+## Plegables y tablets
+
+Con la pantalla ancha (un plegable abierto o una tablet), **Hoy** y **Módulos** se ven en dos paneles: la lista a la izquierda y, a la derecha, el registro y las ideas del módulo elegido. Al plegar o girar no se pierde lo que se está escribiendo.
+
 ## Cada curso, de cero
 
 En **Ajustes → Empezar nuevo curso** un asistente guarda una copia del curso que termina, pide los módulos del curso nuevo y su horario de lunes a viernes (6 horas al día; las horas seguidas del mismo módulo forman una sola clase) y, al confirmar, borra todo lo anterior y crea el curso nuevo. Una instalación nueva empieza vacía y lleva directamente a ese asistente. El curso antiguo se puede consultar restaurando su copia.
@@ -34,7 +42,7 @@ Si tenías una versión anterior a la 1.2.0 instalada a mano, está firmada con 
 
 ## Compilar
 
-Requiere JDK 17 y el SDK de Android (plataforma 34). La ruta del SDK va en `local.properties`, que no se sube al repositorio.
+Requiere JDK 17 y el SDK de Android (plataforma 36). La ruta del SDK va en `local.properties`, que no se sube al repositorio.
 
 ```bash
 ./gradlew testDebugUnitTest assembleDebug

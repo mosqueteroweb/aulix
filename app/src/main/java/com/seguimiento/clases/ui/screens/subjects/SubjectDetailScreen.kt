@@ -16,9 +16,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.seguimiento.clases.data.local.entity.ClassLogEntity
 import com.seguimiento.clases.ui.components.SubjectBadge
+import com.seguimiento.clases.ui.components.isLargeFont
 import com.seguimiento.clases.ui.screens.subjects.components.AddEditLogDialog
 import com.seguimiento.clases.ui.screens.subjects.components.ClassLogSaver
 import com.seguimiento.clases.ui.screens.subjects.components.SubjectHistoryTab
@@ -31,10 +33,15 @@ import kotlinx.coroutines.launch
 @Composable
 fun SubjectDetailScreen(
     viewModel: SubjectDetailViewModel,
-    onNavigateBack: () -> Unit,
-    modifier: Modifier = Modifier
+    /** null cuando se muestra como panel junto a otra pantalla: no hay a dónde volver. */
+    onNavigateBack: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    /** Pestaña decidida desde fuera (panel de «Hoy»); null para que la lleve esta pantalla. */
+    selectedTab: Int? = null,
+    onSelectTab: (Int) -> Unit = { viewModel.selectTab(it) }
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val currentTab = selectedTab ?: uiState.selectedTab
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
     var showAddEditDialog by rememberSaveable { mutableStateOf(false) }
@@ -104,9 +111,11 @@ fun SubjectDetailScreen(
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
-                                if (subject.name.isNotBlank() && subject.name != subject.code) {
+                                if (subject.name.isNotBlank() && subject.name != subject.code && !isLargeFont()) {
                                     Text(
                                         text = subject.name,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -116,11 +125,13 @@ fun SubjectDetailScreen(
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Atrás"
-                        )
+                    if (onNavigateBack != null) {
+                        IconButton(onClick = onNavigateBack) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Atrás"
+                            )
+                        }
                     }
                 },
                 actions = {
@@ -136,7 +147,7 @@ fun SubjectDetailScreen(
             )
         },
         floatingActionButton = {
-            if (uiState.selectedTab == 0) {
+            if (currentTab == 0) {
                 ExtendedFloatingActionButton(
                     onClick = { showAddEditDialog = true },
                     icon = { Icon(Icons.Filled.Add, contentDescription = null) },
@@ -155,15 +166,15 @@ fun SubjectDetailScreen(
                 .imePadding()
         ) {
             // Pestañas: Registro e Ideas
-            TabRow(selectedTabIndex = uiState.selectedTab) {
+            PrimaryTabRow(selectedTabIndex = currentTab) {
                 Tab(
-                    selected = uiState.selectedTab == 0,
-                    onClick = { viewModel.selectTab(0) },
+                    selected = currentTab == 0,
+                    onClick = { onSelectTab(0) },
                     text = { Text("Registro (${uiState.logs.size})") }
                 )
                 Tab(
-                    selected = uiState.selectedTab == 1,
-                    onClick = { viewModel.selectTab(1) },
+                    selected = currentTab == 1,
+                    onClick = { onSelectTab(1) },
                     text = { Text("Ideas (${uiState.pendingIdeas.size})") }
                 )
             }
@@ -173,7 +184,7 @@ fun SubjectDetailScreen(
                     CircularProgressIndicator()
                 }
             } else {
-                when (uiState.selectedTab) {
+                when (currentTab) {
                     0 -> SubjectHistoryTab(
                         logs = uiState.logs,
                         onEditLog = { log -> editingLog = log },

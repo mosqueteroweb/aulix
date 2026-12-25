@@ -3,8 +3,6 @@ package com.seguimiento.clases.ui.screens.alarm.components
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.animation.core.calculateTargetValue
-import androidx.compose.animation.rememberSplineBasedDecay
 import androidx.compose.foundation.gestures.snapping.SnapLayoutInfoProvider
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.*
@@ -27,6 +25,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.seguimiento.clases.ui.components.LimitedFontScale
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.sign
@@ -63,7 +62,8 @@ fun WheelTimePicker(
                     )
             )
 
-            Row(
+            // Las filas de la rueda miden lo mismo siempre: la letra no puede crecer sin límite
+            LimitedFontScale { Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
@@ -110,7 +110,7 @@ fun WheelTimePicker(
                         enabled = enabled
                     )
                 }
-            }
+            } }
         }
     }
 }
@@ -138,13 +138,11 @@ private fun SingleWheel(
     // El ajuste por defecto de LazyList no tiene inercia: cada gesto avanzaba como mucho un
     // valor. Se recorre primero la distancia que daría la inercia del gesto y después se ajusta
     // al valor más cercano, así un deslizamiento rápido salta varios valores.
-    val decayAnimationSpec = rememberSplineBasedDecay<Float>()
     val itemHeightPx = with(LocalDensity.current) { itemHeight.toPx() }
-    val snapLayoutInfoProvider = remember(listState, decayAnimationSpec, itemHeightPx) {
+    val snapLayoutInfoProvider = remember(listState, itemHeightPx) {
         val baseProvider = SnapLayoutInfoProvider(listState)
         object : SnapLayoutInfoProvider by baseProvider {
-            override fun calculateApproachOffset(initialVelocity: Float): Float {
-                val decayOffset = decayAnimationSpec.calculateTargetValue(0f, initialVelocity)
+            override fun calculateApproachOffset(velocity: Float, decayOffset: Float): Float {
                 val approach = (abs(decayOffset) - itemHeightPx).coerceAtLeast(0f)
                 return approach * sign(decayOffset)
             }

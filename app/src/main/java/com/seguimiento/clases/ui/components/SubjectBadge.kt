@@ -52,6 +52,7 @@ fun SubjectBadge(
             text = code,
             color = textColor,
             fontSize = fontSize,
+            lineHeight = fontSize,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             softWrap = false
