@@ -63,6 +63,8 @@ sealed class Screen(
     )
 
     companion object {
-        val bottomNavItems = listOf(Today, Subjects, Alarm, Settings)
+        // Perezosa a propósito: si una pestaña es lo primero que se usa de esta clase, la lista se
+        // crearía antes que ella y contendría un null (la app se cerraba al abrirse)
+        val bottomNavItems by lazy { listOf(Today, Subjects, Alarm, Settings) }
     }
 }

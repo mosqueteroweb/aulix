@@ -67,7 +67,7 @@ fun PinnedNoteBottomSheet(
                 modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
             )
         },
-        windowInsets = WindowInsets(0, 0, 0, 0),
+        contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
         shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
     ) {
         Column(

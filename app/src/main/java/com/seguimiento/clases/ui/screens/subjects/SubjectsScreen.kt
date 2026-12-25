@@ -1,5 +1,9 @@
 package com.seguimiento.clases.ui.screens.subjects
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.seguimiento.clases.ui.components.TwoPaneLayout
+import com.seguimiento.clases.ui.components.isLargeFont
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -25,14 +29,48 @@ import com.seguimiento.clases.ui.theme.SubjectColorPresets
 import com.seguimiento.clases.ui.theme.parseColor
 import com.seguimiento.clases.util.SubjectCodes
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SubjectsScreen(
     viewModel: SubjectsViewModel,
     onNavigateToDetail: (Long) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Registro e ideas del módulo elegido junto a la lista; null si la pantalla no es lo bastante ancha. */
+    detailPane: (@Composable (subjectId: Long, modifier: Modifier) -> Unit)? = null
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    var paneSubjectId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val shownSubjectId = if (detailPane == null) null else {
+        (uiState.activeSubjects + uiState.archivedSubjects).map { it.id }
+            .let { ids -> ids.find { it == paneSubjectId } ?: ids.firstOrNull() }
+    }
+
+    TwoPaneLayout(
+        modifier = modifier,
+        detail = if (detailPane != null && shownSubjectId != null) {
+            { paneModifier -> detailPane(shownSubjectId, paneModifier) }
+        } else null
+    ) { mainModifier ->
+        SubjectList(
+            uiState = uiState,
+            viewModel = viewModel,
+            selectedSubjectId = shownSubjectId,
+            onOpenSubject = { subjectId ->
+                if (detailPane == null) onNavigateToDetail(subjectId) else paneSubjectId = subjectId
+            },
+            modifier = mainModifier
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SubjectList(
+    uiState: SubjectsUiState,
+    viewModel: SubjectsViewModel,
+    selectedSubjectId: Long?,
+    onOpenSubject: (Long) -> Unit,
+    modifier: Modifier = Modifier
+) {
     var showCreateDialog by remember { mutableStateOf(false) }
 
     if (showCreateDialog) {
@@ -90,7 +128,8 @@ fun SubjectsScreen(
                 items(uiState.activeSubjects, key = { it.id }) { subject ->
                     SubjectCard(
                         subject = subject,
-                        onClick = { onNavigateToDetail(subject.id) }
+                        isSelected = subject.id == selectedSubjectId,
+                        onClick = { onOpenSubject(subject.id) }
                     )
                 }
 
@@ -109,7 +148,8 @@ fun SubjectsScreen(
                         SubjectCard(
                             subject = subject,
                             isArchived = true,
-                            onClick = { onNavigateToDetail(subject.id) }
+                            isSelected = subject.id == selectedSubjectId,
+                            onClick = { onOpenSubject(subject.id) }
                         )
                     }
                 }
@@ -122,6 +162,7 @@ fun SubjectsScreen(
 fun SubjectCard(
     subject: SubjectEntity,
     isArchived: Boolean = false,
+    isSelected: Boolean = false,
     onClick: () -> Unit
 ) {
     Card(
@@ -135,6 +176,7 @@ fun SubjectCard(
             else
                 MaterialTheme.colorScheme.surface
         ),
+        border = if (isSelected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
         elevation = CardDefaults.cardElevation(defaultElevation = if (isArchived) 0.dp else 1.dp)
     ) {
         Row(
@@ -165,7 +207,7 @@ fun SubjectCard(
                         text = subject.name,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
+                        maxLines = if (isLargeFont()) 2 else 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }

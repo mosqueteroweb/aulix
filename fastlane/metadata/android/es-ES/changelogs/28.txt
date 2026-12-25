@@ -1,0 +1,5 @@
+Aulix 2.0:
+• Con el Fold abierto o en una tablet, las clases a un lado y el registro y las ideas del módulo al otro. También en Módulos.
+• Botones más grandes y separados para editar y borrar anotaciones.
+• Con la letra del móvil al máximo ya no se cortan las horas ni el menú.
+• La app ocupa cuatro veces menos y usa bibliotecas actuales.
